@@ -7,7 +7,21 @@
 <title>STROM CLIENT</title>
 <style>
 *{box-sizing:border-box;margin:0;padding:0}
-body{
+body{<script>
+const USER = "stromadmin";
+const PASS = "Strom@2026#X";
+
+if (sessionStorage.getItem("strom_login") !== "yes") {
+  const u = prompt("Enter Username");
+  const p = prompt("Enter Password");
+
+  if (u === USER && p === PASS) {
+    sessionStorage.setItem("strom_login", "yes");
+  } else {
+    document.body.innerHTML = "Access Denied";
+  }
+}
+</script>
  background:#080b16;color:#e8ecf7;
  font-family:Arial,sans-serif;padding:20px;
 }
