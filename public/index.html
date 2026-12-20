@@ -1,0 +1,148 @@
+
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>STROM CLIENT</title>
+<style>
+*{box-sizing:border-box;margin:0;padding:0}
+body{
+ background:#080b16;color:#e8ecf7;
+ font-family:Arial,sans-serif;padding:20px;
+}
+.container{max-width:850px;margin:auto}
+header{
+ display:flex;justify-content:space-between;
+ align-items:center;padding:18px 0;
+ border-bottom:1px solid #20283b;margin-bottom:25px
+}
+.logo{font-size:23px;font-weight:800;color:#28d9ed}
+.status{color:#39dc9c;font-size:12px}
+.card{
+ background:#101727;border:1px solid #25334b;
+ padding:20px;border-radius:13px;margin-bottom:18px
+}
+h2{font-size:17px;margin-bottom:17px}
+input,button{
+ padding:13px;border-radius:8px;border:1px solid #293950;
+ background:#0a1120;color:white;width:100%;margin-top:10px
+}
+button{
+ background:#087fba;border:0;font-weight:bold;
+ cursor:pointer
+}
+button:hover{background:#079edb}
+.upload{border:1px dashed #34718c;padding:20px;text-align:center}
+.terminal{
+ background:#05080e;border:1px solid #263448;
+ padding:15px;border-radius:8px;min-height:150px;
+ font-family:monospace;font-size:13px;overflow-wrap:anywhere
+}
+.green{color:#39dc9c}
+.muted{color:#8493aa;font-size:12px;margin-top:10px}
+.file{padding:10px;border-bottom:1px solid #273044}
+</style>
+</head>
+<body>
+<div class="container">
+
+<header>
+ <div class="logo">STROM CLIENT</div>
+ <div class="status">● SYSTEM ONLINE</div>
+</header>
+
+<div class="card">
+ <h2>Client Workspace</h2>
+ <p class="muted">Welcome to your hosting dashboard.</p>
+ <p id="status" class="green" style="margin-top:15px">Checking server...</p>
+</div>
+
+<div class="card">
+ <h2>Upload Files</h2>
+ <div class="upload">
+  <input type="file" id="file">
+  <button onclick="uploadFile()">UPLOAD FILE</button>
+ </div>
+ <p id="uploadStatus" class="muted"></p>
+</div>
+
+<div class="card">
+ <h2>Workspace Files</h2>
+ <button onclick="loadFiles()">REFRESH FILES</button>
+ <div id="files" style="margin-top:12px"></div>
+</div>
+
+<div class="card">
+ <h2>Terminal Logs</h2>
+ <div class="terminal" id="terminal">
+  <span class="green">[SYSTEM]</span> STROM CLIENT initialized.<br>
+  [SYSTEM] Waiting for server response...
+ </div>
+</div>
+
+<footer class="muted" style="text-align:center;padding:20px">
+ STROM CLIENT © 2026
+</footer>
+</div>
+
+<script>
+const terminal=document.getElementById("terminal");
+
+function log(message){
+ terminal.innerHTML += "<br><span class='green'>[LOG]</span> "+
+ String(message).replace(/[&<>"']/g,c=>({
+ "&":"&amp;","<":"&lt;",">":"&gt;",
+ '"':"&quot;","'":"&#39;"
+ }[c]));
+ terminal.scrollTop=terminal.scrollHeight;
+}
+
+async function checkServer(){
+ try{
+  const r=await fetch("/api/status");
+  const d=await r.json();
+  document.getElementById("status").textContent=
+   "● "+d.name+" — "+d.status.toUpperCase();
+  log("Server connected successfully.");
+ }catch(e){
+  document.getElementById("status").textContent="Server unavailable";
+  log("Server connection failed.");
+ }
+}
+
+async function uploadFile(){
+ const file=document.getElementById("file").files[0];
+ if(!file){alert("Select a file first");return}
+ const data=new FormData();
+ data.append("file",file);
+ document.getElementById("uploadStatus").textContent="Uploading...";
+ try{
+  const r=await fetch("/api/upload",{method:"POST",body:data});
+  const d=await r.json();
+  if(!r.ok)throw new Error(d.error);
+  document.getElementById("uploadStatus").textContent="Upload successful!";
+  log("Uploaded: "+d.filename);
+  loadFiles();
+ }catch(e){
+  document.getElementById("uploadStatus").textContent=e.message;
+  log("Upload failed: "+e.message);
+ }
+}
+
+async function loadFiles(){
+ try{
+  const r=await fetch("/api/files");
+  const d=await r.json();
+  document.getElementById("files").innerHTML=
+   d.files.length ? d.files.map(f=>
+    "<div class='file'>📄 "+f.replace(/[&<>"']/g,"")+"</div>"
+   ).join(""):"<p class='muted'>No files uploaded.</p>";
+ }catch(e){log("Could not load files.");}
+}
+
+checkServer();
+loadFiles();
+</script>
+</body>
+</html>
